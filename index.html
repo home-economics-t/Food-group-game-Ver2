@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>6つの基礎食品群ゲーム</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background-color: #dfffee;
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      background-color: #a1d8b0;
+      color: white;
+      padding: 10px;
+      margin: 0;
+    }
+    #startBtn, #muteBtn {
+      margin: 10px 5px;
+      padding: 8px 15px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      background-color: #7bbf7b;
+      color: white;
+      cursor: pointer;
+    }
+    .settings {
+      margin: 10px 0;
+    }
+    #difficultySelect, #timeSelect {
+      padding: 8px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      margin: 0 5px;
+    }
+    .foods, .baskets {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 15px;
+    }
+    .food {
+      padding: 10px;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 110px;
+      font-size: 16px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      position: relative;
+      z-index: 1;
+      flex-grow: 1;
+      flex-basis: calc(50% - 15px);
+      max-width: 150px;
+      transition: transform 0.3s ease;
+    }
+    .basket {
+      padding: 40px 10px 10px;
+      border: 2px dashed #999;
+      width: 110px;
+      height: 140px;
+      position: relative;
+      background-image: url('https://illustrain.com/wp-content/uploads/2013/12/illustrain01-kago.png');
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      background-size: 60px 60px;
+      border-radius: 8px;
+      font-weight: bold;
+      flex-grow: 1;
+      flex-basis: calc(33.33% - 15px);
+      max-width: 150px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+    }
+    .basket-explanation {
+      font-size: 10px;
+      font-weight: normal;
+      color: #555;
+      text-align: left;
+      padding: 5px;
+      background-color: rgba(255, 255, 255, 0.7);
+      border-radius: 3px;
+      visibility: hidden; /* 最初は非表示 */
+      opacity: 0;
+      transition: opacity 0.5s ease-out, visibility 0s 0.5s;
+    }
+    .basket-explanation.show {
+      visibility: visible;
+      opacity: 1;
+      transition-delay: 0s;
+    }
+    .correct {
+      background-color: #c8f7c5 !important;
+      border-color: #4caf50 !important;
+    }
+    .incorrect {
+      background-color: #f7c5c5 !important;
+      border-color: #f44336 !important;
+    }
+    #feedback {
+      margin-top: 10px;
+      height: 30px;
+      font-weight: bold;
+      color: red;
+    }
+    #result {
+      margin-top: 10px;
+      white-space: pre-line;
+      padding: 0 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+      text-align: left;
+    }
+    #result.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    .pulse-animation {
+      animation: pulse 0.5s ease-in-out;
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    @media (min-width: 600px) {
+      .food, .basket {
+        width: 110px;
+        flex-basis: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🧺 食品を分類しよう！</h1>
+  <button id="startBtn">🎮 ゲームを開始</button>
+  <div class="settings">
+    <label for="difficultySelect">出題数:</label>
+    <select id="difficultySelect">
+      <option value="1">かんたん (6個)</option>
+      <option value="2" selected>ふつう (12個)</option>
+      <option value="3">むずかしい (18個)</option>
+    </select>
+    <label for="timeSelect">制限時間:</label>
+    <select id="timeSelect">
+      <option value="90">90秒</option>
+      <option value="60" selected>60秒</option>
+      <option value="30">30秒</option>
+    </select>
+  </div>
+  <button id="muteBtn">🔈 ミュート</button>
+  <div>
+    ⏱️ 残り時間: <span id="timer">60</span>秒　
+    🎯 スコア: <span id="score">0</span>
+  </div>
+
+  <div class="foods" id="foodContainer"></div>
+
+  <div class="baskets">
+    <div class="basket" data-group="1">
+        第1群
+        <span class="basket-explanation"></span>
+    </div>
+    <div class="basket" data-group="2">
+        第2群
+        <span class="basket-explanation"></span>
+    </div>
+    <div class="basket" data-group="3">
+        第3群
+        <span class="basket-explanation"></span>
+    </div>
+    <div class="basket" data-group="4">
+        第4群
+        <span class="basket-explanation"></span>
+    </div>
+    <div class="basket" data-group="5">
+        第5群
+        <span class="basket-explanation"></span>
+    </div>
+    <div class="basket" data-group="6">
+        第6群
+        <span class="basket-explanation"></span>
+    </div>
+  </div>
+
+  <div id="feedback"></div>
+  <div id="result"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <audio id="soundCorrect" src="https://otologic.jp/sounds/se/pre2/Quiz-Ding_Dong03-4(Single).mp3"></audio>
+  <audio id="soundWrong" src="https://otologic.jp/sounds/se/pre2/Quiz-Buzzer02-1(Mid).mp3"></audio>
+  
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    const ITEMS = [
+      { name: '🥚 たまご', group: '1' },
+      { name: '🐟 魚', group: '1' },
+      { name: '🧈 豆腐', group: '1' },
+      { name: '🌿 わかめ', group: '2' },
+      { name: '🥛 牛乳', group: '2' },
+      { name: '🐟 煮干し', group: '2' },
+      { name: '🎃 かぼちゃ', group: '3' },
+      { name: '🥕 にんじん', group: '3' },
+      { name: '🥬 ほうれん草', group: '3' },
+      { name: '🥬 キャベツ', group: '4' },
+      { name: '🍆 ナス', group: '4' },
+      { name: '🍌 バナナ', group: '4' },
+      { name: '🍚 ごはん', group: '5' },
+      { name: '🍞 パン', group: '5' },
+      { name: '🍠 さつまいも', group: '5' },
+      { name: '🧈 バター', group: '6' },
+      { name: '🥗 ドレッシング', group: '6' },
+      { name: '🌰 ごま', group: '6' },
+    ];
+    
+    const GROUP_EXPLANATIONS = {
+      '1': '肉・魚・たまご・大豆などタンパク質の多い食品',
+      '2': '牛乳・乳製品・海藻・小魚など無機質（カルシウム）の多い食品',
+      '3': '緑黄色野菜（ビタミンA/カロテンが多い）',
+      '4': 'その他の野菜・果物（ビタミンCが多い）',
+      '5': 'ごはん、パン、イモ類など炭水化物の多い食品',
+      '6': '油脂類（脂質が多い食品）'
+    };
+
+    const elements = {
+      score: document.getElementById('score'),
+      timer: document.getElementById('timer'),
+      feedback: document.getElementById('feedback'),
+      result: document.getElementById('result'),
+      foodContainer: document.getElementById('foodContainer'),
+      startBtn: document.getElementById('startBtn'),
+      muteBtn: document.getElementById('muteBtn'),
+      difficultySelect: document.getElementById('difficultySelect'),
+      timeSelect: document.getElementById('timeSelect'),
+      soundCorrect: document.getElementById('soundCorrect'),
+      soundWrong: document.getElementById('soundWrong'),
+      baskets: document.querySelectorAll('.basket'),
+      confettiCanvas: document.getElementById('confetti-canvas')
+    };
+
+    let gameState = {
+      score: 0,
+      timeLeft: 60,
+      timer: null,
+      gameStarted: false,
+      isMuted: false,
+      mistakes: []
+    };
+    
+    let myConfetti;
+    if (typeof confetti !== 'undefined') {
+      myConfetti = confetti.create(elements.confettiCanvas, { resize: true, useWorker: true });
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function renderFoods(itemsPerGroup) {
+      elements.foodContainer.innerHTML = '';
+      const foodsToRender = [];
+      const foodsByGroup = {};
+
+      ITEMS.forEach(item => {
+        if (!foodsByGroup[item.group]) {
+          foodsByGroup[item.group] = [];
+        }
+        foodsByGroup[item.group].push(item);
+      });
+
+      for (const group in foodsByGroup) {
+        shuffle(foodsByGroup[group]);
+        const selectedItems = foodsByGroup[group].slice(0, itemsPerGroup);
+        foodsToRender.push(...selectedItems);
+      }
+      
+      shuffle(foodsToRender);
+
+      foodsToRender.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'food';
+        div.textContent = item.name;
+        div.dataset.group = item.group;
+        div.dataset.name = item.name;
+        elements.foodContainer.appendChild(div);
+
+        div.setAttribute('draggable', true);
+        div.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('group', div.dataset.group);
+          e.dataTransfer.setData('name', div.dataset.name);
+          e.dataTransfer.effectAllowed = 'move';
+          div.classList.add('dragging');
+        });
+        div.addEventListener('dragend', () => div.classList.remove('dragging'));
+
+        let touchStartPos = {};
+        div.addEventListener('touchstart', e => {
+          const touch = e.touches[0];
+          touchStartPos = { x: touch.clientX, y: touch.clientY };
+          div.style.position = 'fixed';
+          div.style.zIndex = 999;
+          div.style.transition = 'none';
+          document.body.appendChild(div);
+        }, { passive: false });
+
+        div.addEventListener('touchmove', e => {
+          e.preventDefault();
+          const touch = e.touches[0];
+          const dx = touch.clientX - touchStartPos.x;
+          const dy = touch.clientY - touchStartPos.y;
+          div.style.transform = `translate(${dx}px, ${dy}px)`;
+        }, { passive: false });
+
+        div.addEventListener('touchend', e => {
+          div.style.position = '';
+          div.style.zIndex = '';
+          div.style.transform = '';
+          div.style.transition = '';
+
+          const touch = e.changedTouches[0];
+          const target = document.elementFromPoint(touch.clientX, touch.clientY);
+          if (target && target.classList.contains('basket')) {
+            handleDrop(target, div.dataset.group, div.dataset.name, div);
+          } else {
+            div.style.transition = 'transform 0.3s ease';
+            div.style.transform = 'translate(0, 0)';
+            setTimeout(() => {
+              if (div.parentNode !== elements.foodContainer) {
+                elements.foodContainer.appendChild(div);
+                div.style.transform = '';
+              }
+            }, 300);
+          }
+        });
+      });
+    }
+
+    function enableDrop() {
+      elements.baskets.forEach(basket => {
+        basket.addEventListener('dragover', e => e.preventDefault());
+        basket.addEventListener('drop', e => {
+          e.preventDefault();
+          const group = e.dataTransfer.getData('group');
+          const name = e.dataTransfer.getData('name');
+          const dragged = document.querySelector('.dragging');
+          handleDrop(basket, group, name, dragged);
+        });
+      });
+    }
+
+    function handleDrop(basket, group, name, element) {
+      if (!element || !gameState.gameStarted) return;
+
+      const isCorrect = (basket.dataset.group === group);
+      
+      if (isCorrect) {
+        basket.classList.add('correct', 'pulse-animation');
+        gameState.score++;
+        if (!gameState.isMuted) {
+          elements.soundCorrect.currentTime = 0;
+          elements.soundCorrect.play();
+        }
+      } else {
+        basket.classList.add('incorrect', 'pulse-animation');
+        if (!gameState.isMuted) {
+          elements.soundWrong.currentTime = 0;
+          elements.soundWrong.play();
+        }
+        gameState.mistakes.push({ name, correctGroup: group });
+      }
+
+      element.remove();
+      elements.score.textContent = gameState.score;
+      elements.feedback.textContent = isCorrect ? '✅ 正解！' : '❌ 間違い！';
+      
+      if (elements.foodContainer.children.length === 0) {
+        clearInterval(gameState.timer);
+        endGame();
+      }
+
+      setTimeout(() => {
+        basket.classList.remove('correct', 'incorrect', 'pulse-animation');
+        elements.feedback.textContent = '';
+      }, 1000);
+    }
+
+    function startGame() {
+      if (gameState.gameStarted) return;
+      
+      const itemsPerGroup = parseInt(elements.difficultySelect.value);
+      gameState.gameStarted = true;
+      gameState.score = 0;
+      gameState.timeLeft = parseInt(elements.timeSelect.value);
+      gameState.mistakes.length = 0;
+      elements.result.textContent = '';
+      elements.result.classList.remove('show');
+      elements.startBtn.style.display = 'none';
+      elements.difficultySelect.style.display = 'none';
+      elements.timeSelect.style.display = 'none';
+
+      // reset basket explanations
+      elements.baskets.forEach(basket => {
+          const explanationElement = basket.querySelector('.basket-explanation');
+          if (explanationElement) {
+              explanationElement.textContent = '';
+              explanationElement.classList.remove('show');
+          }
+      });
+
+      renderFoods(itemsPerGroup);
+      enableDrop();
+
+      gameState.timer = setInterval(() => {
+        gameState.timeLeft--;
+        elements.timer.textContent = gameState.timeLeft;
+        if (gameState.timeLeft <= 0) {
+          clearInterval(gameState.timer);
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      gameState.gameStarted = false;
+      let msg = '⏰ 終了！あなたのスコアは ' + gameState.score + ' 点です。\n';
+      
+      if (gameState.mistakes.length > 0) {
+        msg += '\n--- 間違えた食品と正解 ---\n';
+        gameState.mistakes.forEach(m => {
+          msg += '・' + m.name + ' → 第' + m.correctGroup + '群\n';
+        });
+      }
+      
+      elements.result.textContent = msg;
+      
+      // Show explanations in baskets
+      elements.baskets.forEach(basket => {
+        const explanationElement = basket.querySelector('.basket-explanation');
+        const group = basket.dataset.group;
+        if (explanationElement && GROUP_EXPLANATIONS[group]) {
+          explanationElement.textContent = GROUP_EXPLANATIONS[group];
+          explanationElement.classList.add('show');
+        }
+      });
+
+      elements.startBtn.style.display = 'inline-block';
+      elements.difficultySelect.style.display = 'inline-block';
+      elements.timeSelect.style.display = 'inline-block';
+      
+      elements.result.classList.add('show');
+      
+      if (myConfetti) {
+        myConfetti({
+          particleCount: 150,
+          spread: 120,
+          origin: { y: 0.6 }
+        });
+      }
+    }
+
+    function init() {
+      elements.startBtn.addEventListener('click', startGame);
+      elements.muteBtn.addEventListener('click', () => {
+        gameState.isMuted = !gameState.isMuted;
+        elements.muteBtn.textContent = gameState.isMuted ? '🔇 ミュート解除' : '🔈 ミュート';
+      });
+      elements.timer.textContent = elements.timeSelect.value;
+      elements.score.textContent = gameState.score;
+    }
+    
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
